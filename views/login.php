@@ -8,7 +8,10 @@ $h = fn($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Employee Portal Sign In | CAPARAL</title>
+<title>Employee Portal Sign In | Our Great Home Style Depot Corp</title>
+<link rel="icon" type="image/jpeg" href="../images/ourgreathome_logo.jpeg">
+<link rel="shortcut icon" type="image/jpeg" href="../images/ourgreathome_logo.jpeg">
+<link rel="apple-touch-icon" href="../images/ourgreathome_logo.jpeg">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@800&display=swap" rel="stylesheet">
 <style>

@@ -16,6 +16,12 @@ $root = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($pageTitle ?? 'Dashboard') ?> | Our Great Home Style — Employee Portal</title>
+
+    <!-- Browser Tab Logo (Favicon) -->
+    <link rel="icon" type="image/jpeg" href="<?= htmlspecialchars($root) ?>/images/ourgreathome_logo.jpeg">
+    <link rel="shortcut icon" type="image/jpeg" href="<?= htmlspecialchars($root) ?>/images/ourgreathome_logo.jpeg">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars($root) ?>/images/ourgreathome_logo.jpeg">
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -453,6 +459,18 @@ $root = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/');
         }
 
         :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        @media (min-width: 992px) {
+    html, body { overflow-x: clip; }  /* nasisira ang sticky kapag hidden o auto */
+    .portal-shell { display: flex; align-items: flex-start; }
+    .portal-shell > .portal-sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        flex-shrink: 0;
+    }
+    .portal-shell > .portal-main { flex: 1; min-width: 0; margin-left: 0; }
+}
     </style>
 </head>
 <body>

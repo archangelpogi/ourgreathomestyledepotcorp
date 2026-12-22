@@ -13,51 +13,58 @@ unset($_SESSION['flash']);
 
 $canEdit = RBACHelper::hasPermission('roles_edit');
 $isSuperSelected = ($selectedRole && $selectedRole['slug'] === 'super_admin');
+
 $selectedPerms = $rolePermMap[$selectedRoleId] ?? [];
 if ($isSuperSelected) {
-    // Super admin: all permissions checked (visual lock)
     $selectedPerms = array_map(fn($p) => (int)$p['id'], $permissionsList);
 }
 
 include __DIR__ . '/../include/header.php';
 ?>
 <style>
-    /* ── ROLE MANAGEMENT (dynamic, scoped) ── */
+    /* ── ROLE MANAGEMENT — Fully Responsive ── */
     .rm-grid {
         display: grid;
-        grid-template-columns: 360px minmax(0, 1fr);
-        gap: 20px;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 18px;
         align-items: start;
     }
-    @media (max-width: 1000px) {
+    @media (max-width: 1024px) {
         .rm-grid { grid-template-columns: 1fr; }
     }
 
     /* Left: role cards */
-    .rm-roles-panel { padding: 0; overflow: hidden; }
+    .rm-roles-panel { padding: 0; overflow: visible; min-width: 0; }
     .rm-roles-head {
         display: flex; align-items: center; justify-content: space-between;
-        padding: 16px 18px; border-bottom: 1px solid var(--border);
+        padding: 14px 16px; border-bottom: 1px solid var(--border);
     }
-    .rm-roles-head h3 {
-        font-size: .95rem; margin: 0; font-weight: 800; color: var(--navy);
-    }
+    .rm-roles-head h3 { font-size: .92rem; margin: 0; font-weight: 800; color: var(--navy); }
     .rm-count-badge {
         background: var(--warm-white); color: var(--navy);
-        font-size: .72rem; font-weight: 700;
-        padding: 3px 9px; border-radius: 50px;
+        font-size: .7rem; font-weight: 700;
+        padding: 2px 8px; border-radius: 50px;
         border: 1px solid var(--border);
     }
-    .rm-roles-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+
+    /* Laging 1-column list (walang multi-column na pumuputol) */
+    .rm-roles-list {
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
     .rm-role-card {
         display: block;
         border: 1.5px solid var(--border);
-        border-radius: 12px;
-        padding: 14px;
+        border-radius: 10px;
+        padding: 12px;
         text-decoration: none;
         color: inherit;
         transition: border-color .18s, background .18s, box-shadow .18s;
         background: #fff;
+        min-width: 0;
     }
     .rm-role-card:hover { border-color: var(--navy); box-shadow: var(--shadow-sm); }
     .rm-role-card.active {
@@ -65,25 +72,25 @@ include __DIR__ . '/../include/header.php';
         background: #F0FBF4;
         box-shadow: 0 0 0 3px rgba(22,163,74,.10);
     }
-    .rm-role-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .rm-role-name { font-family: 'Manrope', sans-serif; font-weight: 800; color: var(--navy); font-size: .95rem; line-height: 1.2; }
-    .rm-role-desc { font-size: .78rem; color: var(--muted); margin-top: 3px; }
-    .rm-role-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .rm-role-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .rm-role-name { font-family: 'Manrope', sans-serif; font-weight: 800; color: var(--navy); font-size: .92rem; line-height: 1.2; }
+    .rm-role-desc { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+    .rm-role-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
     .rm-badge-perms {
-        font-size: .68rem; font-weight: 700;
+        font-size: .66rem; font-weight: 700;
         background: #E6F4EA; color: #0f7a3d;
-        padding: 2px 8px; border-radius: 50px;
+        padding: 2px 7px; border-radius: 50px;
         white-space: nowrap;
     }
     .rm-badge-users {
-        font-size: .68rem; font-weight: 700;
+        font-size: .66rem; font-weight: 700;
         background: var(--warm-white); color: var(--charcoal);
-        padding: 2px 8px; border-radius: 50px;
+        padding: 2px 7px; border-radius: 50px;
         border: 1px solid var(--border);
         white-space: nowrap;
     }
-    .rm-role-actions { display: flex; gap: 6px; margin-top: 10px; }
-    .rm-role-actions .btn { padding: 4px 10px; font-size: .74rem; border-radius: 6px; }
+    .rm-role-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .rm-role-actions .btn { padding: 4px 10px; font-size: .72rem; border-radius: 6px; }
     .rm-role-actions .btn-danger-soft {
         border: 1px solid #f5c2c7; color: var(--danger); background: #fff;
     }
@@ -91,80 +98,93 @@ include __DIR__ . '/../include/header.php';
     .rm-role-actions .btn-danger-soft:disabled { opacity: .45; cursor: not-allowed; }
 
     /* Right: permission matrix */
-    .rm-matrix-panel { padding: 0; overflow: hidden; }
+    .rm-matrix-panel { padding: 0; overflow: visible; min-width: 0; }
     .rm-matrix-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px;
-        padding: 16px 20px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 14px 16px; border-bottom: 1px solid var(--border);
         flex-wrap: wrap;
     }
-    .rm-matrix-title { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--navy); font-size: 1rem; }
+    .rm-matrix-title { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--navy); font-size: .96rem; flex-wrap: wrap; }
     .rm-matrix-title .role-hl { color: #16a34a; }
-    .rm-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rm-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .rm-search {
         border: 1px solid var(--border); border-radius: 8px;
-        padding: 7px 12px; font-size: .82rem; min-width: 200px;
+        padding: 6px 10px; font-size: .8rem; min-width: 170px;
         background: #fff; color: var(--charcoal);
     }
     .rm-search:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(16,27,59,.08); }
     .rm-tool-btn {
         border: 1px solid var(--border); background: #fff; color: var(--navy);
-        border-radius: 8px; padding: 6px 12px; font-size: .78rem; font-weight: 700;
+        border-radius: 8px; padding: 5px 10px; font-size: .76rem; font-weight: 700;
         cursor: pointer; transition: background .15s, border-color .15s;
     }
     .rm-tool-btn:hover { border-color: var(--navy); background: var(--warm-white); }
     .rm-tool-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-    .rm-matrix-body { padding: 8px 20px 16px; max-height: 62vh; overflow-y: auto; }
-    .rm-section { margin-top: 14px; }
+    /* Horizontal scroll wrapper — para hindi sumabog sa maliit na screen */
+    .rm-matrix-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        max-width: 100%;
+    }
+    .rm-matrix-body {
+        padding: 6px 16px 10px;
+        min-width: 680px; /* sapat para sa module + 6 actions */
+    }
+
+    .rm-section { margin-top: 12px; }
     .rm-section-head {
         display: flex; align-items: center; justify-content: space-between;
         background: var(--warm-white);
         border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 8px 12px;
-        margin-bottom: 6px;
+        border-radius: 8px;
+        padding: 6px 10px;
+        margin-bottom: 4px;
+        gap: 8px;
+        flex-wrap: wrap;
     }
     .rm-section-name {
-        font-size: .72rem; font-weight: 800; letter-spacing: .08em;
+        font-size: .68rem; font-weight: 800; letter-spacing: .08em;
         text-transform: uppercase; color: var(--navy);
-        display: flex; align-items: center; gap: 8px;
+        display: flex; align-items: center; gap: 6px;
     }
-    .rm-section-actions { display: flex; gap: 6px; }
+    .rm-section-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .rm-mini-btn {
         border: 1px solid var(--border); background: #fff; color: var(--navy);
-        border-radius: 50px; font-size: .64rem; font-weight: 700;
-        padding: 2px 10px; cursor: pointer;
+        border-radius: 50px; font-size: .62rem; font-weight: 700;
+        padding: 2px 8px; cursor: pointer;
     }
     .rm-mini-btn:hover { border-color: var(--navy); background: var(--warm-white); }
     .rm-mini-btn:disabled { opacity: .45; cursor: not-allowed; }
 
     .rm-row {
         display: grid;
-        grid-template-columns: minmax(180px, 1.4fr) repeat(var(--rm-cols), minmax(56px, 1fr));
+        grid-template-columns: minmax(170px, 1.4fr) repeat(var(--rm-cols), minmax(54px, 1fr));
         align-items: center;
-        gap: 6px;
-        padding: 10px 6px;
+        gap: 4px;
+        padding: 8px 4px;
         border-bottom: 1px dashed var(--border);
     }
     .rm-row:last-child { border-bottom: none; }
     .rm-row.rm-hidden { display: none; }
 
-    .rm-mod { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rm-mod { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .rm-mod-icon {
-        width: 30px; height: 30px; border-radius: 8px;
+        width: 26px; height: 26px; border-radius: 7px;
         background: var(--warm-white); color: var(--navy);
         display: inline-flex; align-items: center; justify-content: center;
-        font-size: .95rem; flex-shrink: 0;
+        font-size: .85rem; flex-shrink: 0;
     }
     .rm-mod-text { min-width: 0; }
     .rm-mod-name {
-        font-size: .84rem; font-weight: 700; color: var(--navy);
+        font-size: .8rem; font-weight: 700; color: var(--navy);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .rm-mod-slug { font-size: .68rem; color: var(--muted); }
+    .rm-mod-slug { font-size: .64rem; color: var(--muted); }
 
     .rm-col-head {
-        font-size: .64rem; font-weight: 800; letter-spacing: .06em;
+        font-size: .62rem; font-weight: 800; letter-spacing: .06em;
         text-transform: uppercase; color: var(--muted);
         text-align: center;
     }
@@ -172,37 +192,46 @@ include __DIR__ . '/../include/header.php';
         display: flex; align-items: center; justify-content: center;
     }
     .rm-cell input[type="checkbox"] {
-        width: 18px; height: 18px; cursor: pointer;
+        width: 16px; height: 16px; cursor: pointer;
         accent-color: #16a34a;
     }
-    .rm-cell input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .6; }
+    .rm-cell input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .55; }
     .rm-cell.rm-empty::after {
         content: '—';
         color: var(--border);
-        font-size: .75rem;
+        font-size: .7rem;
     }
 
     .rm-locked-note {
-        margin: 14px 0 0;
-        padding: 10px 14px;
+        margin: 10px 0 0;
+        padding: 8px 12px;
         background: var(--gold-tint);
         border: 1px solid #f0d98a;
-        border-radius: 10px;
-        font-size: .8rem;
+        border-radius: 8px;
+        font-size: .78rem;
         color: #6b5200;
-        display: flex; align-items: center; gap: 8px;
+        display: flex; align-items: center; gap: 6px;
     }
 
     .rm-footer {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px;
-        padding: 14px 20px; border-top: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 12px 16px; border-top: 1px solid var(--border);
         flex-wrap: wrap;
         background: #fff;
     }
-    .rm-selected-count { font-size: .82rem; color: var(--muted); font-weight: 600; }
-    .rm-footer-actions { display: flex; gap: 8px; }
+    .rm-selected-count { font-size: .8rem; color: var(--muted); font-weight: 600; }
+    .rm-footer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .rm-empty-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: .86rem; }
+    .rm-empty-state { padding: 32px 16px; text-align: center; color: var(--muted); font-size: .84rem; }
+
+    /* Mobile tweaks */
+    @media (max-width: 576px) {
+        .rm-matrix-head { padding: 12px; }
+        .rm-tools { width: 100%; }
+        .rm-search { flex: 1 1 100%; min-width: 0; }
+        .rm-footer { padding: 10px 12px; }
+        .rm-roles-head { padding: 12px; }
+    }
 </style>
 
 <div class="portal-shell">
@@ -241,6 +270,8 @@ include __DIR__ . '/../include/header.php';
                         <?php foreach ($rolesList as $r):
                             $rid = (int)$r['id'];
                             $isActive = ($rid === $selectedRoleId);
+                            $isSys = ((int)$r['is_system'] === 1);
+                            $hasUsers = ((int)$r['user_count'] > 0);
                         ?>
                         <div class="rm-role-card <?= $isActive ? 'active' : '' ?>">
                             <a href="<?= htmlspecialchars($root) ?>/views/roles?role_id=<?= $rid ?>"
@@ -271,8 +302,8 @@ include __DIR__ . '/../include/header.php';
                                         <input type="hidden" name="id" value="<?= $rid ?>">
                                         <input type="hidden" name="role_id" value="<?= $selectedRoleId ?>">
                                         <button type="submit" class="btn btn-danger-soft"
-                                            <?= ((int)$r['is_system'] === 1 || (int)$r['user_count'] > 0) ? 'disabled' : '' ?>
-                                            title="<?= (int)$r['is_system'] === 1 ? 'System role — cannot delete' : ((int)$r['user_count'] > 0 ? 'Still assigned to users' : 'Delete role') ?>">
+                                            <?= ($isSys || $hasUsers) ? 'disabled' : '' ?>
+                                            title="<?= $isSys ? 'System role — cannot delete' : ($hasUsers ? 'Still assigned to users' : 'Delete role') ?>">
                                             <i class="bi bi-trash"></i> Delete
                                         </button>
                                     </form>
@@ -301,66 +332,68 @@ include __DIR__ . '/../include/header.php';
                         <input type="hidden" name="action" value="save_permissions">
                         <input type="hidden" name="role_id" value="<?= $selectedRoleId ?>">
 
-                        <div class="rm-matrix-body" id="rmBody" style="--rm-cols: <?= max(1, count($actionsList)) ?>;">
-                            <?php if (empty($actionsList) || empty($sectionsList)): ?>
-                                <div class="rm-empty-state">No permissions defined in the database.</div>
-                            <?php else: ?>
+                        <div class="rm-matrix-scroll">
+                            <div class="rm-matrix-body" id="rmBody" style="--rm-cols: <?= max(1, count($actionsList)) ?>;">
+                                <?php if (empty($actionsList) || empty($sectionsList)): ?>
+                                    <div class="rm-empty-state">No permissions defined in the database.</div>
+                                <?php else: ?>
 
-                                <?php foreach ($sectionsList as $secName => $modules): ?>
-                                    <div class="rm-section" data-section>
-                                        <div class="rm-section-head">
-                                            <div class="rm-section-name">
-                                                <i class="bi bi-folder2-open"></i> <?= htmlspecialchars($secName) ?>
-                                            </div>
-                                            <div class="rm-section-actions">
-                                                <button type="button" class="rm-mini-btn" data-sec-all <?= ($isSuperSelected || !$canEdit) ? 'disabled' : '' ?>>All</button>
-                                                <button type="button" class="rm-mini-btn" data-sec-none <?= ($isSuperSelected || !$canEdit) ? 'disabled' : '' ?>>None</button>
-                                            </div>
-                                        </div>
-
-                                        <!-- Column headers -->
-                                        <div class="rm-row" style="border-bottom:1px solid var(--border)">
-                                            <div class="rm-col-head" style="text-align:left;padding-left:44px">Module</div>
-                                            <?php foreach ($actionsList as $act): ?>
-                                                <div class="rm-col-head"><?= htmlspecialchars($act) ?></div>
-                                            <?php endforeach; ?>
-                                        </div>
-
-                                        <?php foreach ($modules as $modKey => $mod): ?>
-                                            <div class="rm-row" data-row data-module="<?= htmlspecialchars(strtolower($mod['menu_name'] . ' ' . $mod['module'])) ?>">
-                                                <div class="rm-mod">
-                                                    <span class="rm-mod-icon"><i class="bi <?= htmlspecialchars($mod['icon']) ?>"></i></span>
-                                                    <div class="rm-mod-text">
-                                                        <div class="rm-mod-name"><?= htmlspecialchars($mod['menu_name']) ?></div>
-                                                        <div class="rm-mod-slug"><?= htmlspecialchars($mod['module']) ?></div>
-                                                    </div>
+                                    <?php foreach ($sectionsList as $secName => $modules): ?>
+                                        <div class="rm-section" data-section>
+                                            <div class="rm-section-head">
+                                                <div class="rm-section-name">
+                                                    <i class="bi bi-folder2-open"></i> <?= htmlspecialchars($secName) ?>
                                                 </div>
-                                                <?php foreach ($actionsList as $act):
-                                                    $pid = $mod['perms'][$act] ?? null;
-                                                    $checked = ($pid !== null && in_array((int)$pid, $selectedPerms, true));
-                                                    $disabled = ($isSuperSelected || !$canEdit);
-                                                ?>
-                                                    <div class="rm-cell <?= $pid === null ? 'rm-empty' : '' ?>">
-                                                        <?php if ($pid !== null): ?>
-                                                            <input type="checkbox"
-                                                                   name="perms[]"
-                                                                   value="<?= (int)$pid ?>"
-                                                                   <?= $checked ? 'checked' : '' ?>
-                                                                   <?= $disabled ? 'disabled' : '' ?>
-                                                                   aria-label="<?= htmlspecialchars($mod['menu_name'] . ' ' . $act) ?>">
-                                                        <?php endif; ?>
-                                                    </div>
+                                                <div class="rm-section-actions">
+                                                    <button type="button" class="rm-mini-btn" data-sec-all <?= ($isSuperSelected || !$canEdit) ? 'disabled' : '' ?>>All</button>
+                                                    <button type="button" class="rm-mini-btn" data-sec-none <?= ($isSuperSelected || !$canEdit) ? 'disabled' : '' ?>>None</button>
+                                                </div>
+                                            </div>
+
+                                            <!-- Column headers -->
+                                            <div class="rm-row" style="border-bottom:1px solid var(--border)">
+                                                <div class="rm-col-head" style="text-align:left;padding-left:34px">Module</div>
+                                                <?php foreach ($actionsList as $act): ?>
+                                                    <div class="rm-col-head"><?= htmlspecialchars($act) ?></div>
                                                 <?php endforeach; ?>
                                             </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endforeach; ?>
 
-                            <?php endif; ?>
+                                            <?php foreach ($modules as $modKey => $mod): ?>
+                                                <div class="rm-row" data-row data-module="<?= htmlspecialchars(strtolower($mod['menu_name'] . ' ' . $mod['module'])) ?>">
+                                                    <div class="rm-mod">
+                                                        <span class="rm-mod-icon"><i class="bi <?= htmlspecialchars($mod['icon']) ?>"></i></span>
+                                                        <div class="rm-mod-text">
+                                                            <div class="rm-mod-name"><?= htmlspecialchars($mod['menu_name']) ?></div>
+                                                            <div class="rm-mod-slug"><?= htmlspecialchars($mod['module']) ?></div>
+                                                        </div>
+                                                    </div>
+                                                    <?php foreach ($actionsList as $act):
+                                                        $pid = $mod['perms'][$act] ?? null;
+                                                        $checked = ($pid !== null && in_array((int)$pid, $selectedPerms, true));
+                                                        $disabled = ($isSuperSelected || !$canEdit);
+                                                    ?>
+                                                        <div class="rm-cell <?= $pid === null ? 'rm-empty' : '' ?>">
+                                                            <?php if ($pid !== null): ?>
+                                                                <input type="checkbox"
+                                                                       name="perms[]"
+                                                                       value="<?= (int)$pid ?>"
+                                                                       <?= $checked ? 'checked' : '' ?>
+                                                                       <?= $disabled ? 'disabled' : '' ?>
+                                                                       aria-label="<?= htmlspecialchars($mod['menu_name'] . ' ' . $act) ?>">
+                                                            <?php endif; ?>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <?php if ($isSuperSelected): ?>
-                            <div style="padding: 0 20px">
+                            <div style="padding: 0 16px">
                                 <div class="rm-locked-note">
                                     <i class="bi bi-lock-fill"></i>
                                     Super Administrator has full access. Permissions are locked and cannot be modified.
@@ -396,7 +429,7 @@ include __DIR__ . '/../include/header.php';
 <!-- ── CREATE ROLE MODAL ── -->
 <?php if (isset($_GET['new']) && $canEdit): ?>
 <div class="modal fade" id="createRoleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border-radius:14px;border:none;">
             <form method="POST">
                 <input type="hidden" name="action" value="create_role">
@@ -415,7 +448,7 @@ include __DIR__ . '/../include/header.php';
                         <textarea name="description" class="form-control" rows="2" maxlength="255"></textarea>
                     </div>
                 </div>
-                <div class="modal-footer" style="border-top:1px solid var(--border);padding:14px 22px;">
+                <div class="modal-footer" style="border-top:1px solid var(--border);padding:14px 22px;flex-wrap:wrap;gap:8px;">
                     <a href="<?= htmlspecialchars($root) ?>/views/roles?role_id=<?= $selectedRoleId ?>" class="btn-portal-outline btn">Cancel</a>
                     <button type="submit" class="btn-portal-gold"><i class="bi bi-check2"></i> Create Role</button>
                 </div>
@@ -443,7 +476,7 @@ if ($editId > 0) {
 ?>
 <?php if ($editRole && $canEdit): ?>
 <div class="modal fade" id="editRoleModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border-radius:14px;border:none;">
             <form method="POST">
                 <input type="hidden" name="action" value="edit_role">
@@ -475,7 +508,7 @@ if ($editId > 0) {
                         <textarea name="description" class="form-control" rows="2" maxlength="255"><?= htmlspecialchars($editRole['description'] ?? '') ?></textarea>
                     </div>
                 </div>
-                <div class="modal-footer" style="border-top:1px solid var(--border);padding:14px 22px;">
+                <div class="modal-footer" style="border-top:1px solid var(--border);padding:14px 22px;flex-wrap:wrap;gap:8px;">
                     <a href="<?= htmlspecialchars($root) ?>/views/roles?role_id=<?= $selectedRoleId ?>" class="btn-portal-outline btn">Cancel</a>
                     <button type="submit" class="btn-portal-gold"><i class="bi bi-check2"></i> Update Role</button>
                 </div>
@@ -527,7 +560,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const countEl = document.getElementById('rmSelectedCount');
 
     function updateCount() {
-        const n = boxes().filter(b => b.checked && !b.disabled).length;
+        const n = boxes().filter(b => b.checked).length;
         if (countEl) countEl.textContent = n;
     }
 
@@ -555,7 +588,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.matches('input[type="checkbox"][name="perms[]"]')) updateCount();
     });
 
-    // Search filter (dynamic — filters by row text: menu_name + module)
+    // Search filter
     const search = document.getElementById('rmSearch');
     if (search) {
         search.addEventListener('input', () => {
@@ -568,7 +601,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     row.classList.toggle('rm-hidden', !match);
                     if (match) anyVisible = true;
                 });
-                // Hide section if no rows visible
                 sec.style.display = anyVisible ? '' : 'none';
             });
         });

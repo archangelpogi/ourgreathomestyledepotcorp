@@ -128,6 +128,6 @@ include __DIR__ . '/../include/header.php';
 
         </div>
 
-        <?php include __DIR__ . '/../include/footer.php'; ?>
+        
     </div>
 </div>

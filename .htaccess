@@ -1,24 +1,20 @@
+
 RewriteEngine On
-RewriteBase /ourgreathome/
+RewriteBase /ourgreathomestyledepotcorp/
 
-# 1. Kung may /index.php sa URL, i-redirect sa clean root (GET lang)
+# 1. Redirect URLs with .php to clean URLs (GET only)
 RewriteCond %{REQUEST_METHOD} =GET
-RewriteCond %{THE_REQUEST} \s/ourgreathome/index\.php[\s?] [NC]
-RewriteRule ^index\.php$ /ourgreathome/ [R=301,L]
+RewriteCond %{THE_REQUEST} \s/+ourgreathomestyledepotcorp/(.+)\.php[\s?] [NC]
+RewriteRule ^(.+)\.php$ /ourgreathomestyledepotcorp/$1 [R=302,L,NE]
 
-# 2. Clean URL for views pages (GET only — para hindi mawala ang POST sa forms)
-RewriteCond %{REQUEST_METHOD} =GET
-RewriteCond %{THE_REQUEST} \s/ourgreathome/(views|backend)/[^\s?]+\.php[\s?] [NC]
-RewriteRule ^(views|backend)/(.+)\.php$ /ourgreathome/$1/$2 [R=302,L]
-
-# 3. Huwag i-rewrite ang existing files/folders (assets, images, uploads)
+# 2. Do not rewrite existing files or directories
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# 4. Root → public index.php
+# 3. Root URL loads index.php
 RewriteRule ^$ index.php [L,QSA]
 
-# 5. Clean URL mapping: /views/dashboard → views/dashboard.php
+# 4. Clean URL mapping
 RewriteCond %{REQUEST_FILENAME}.php -f
 RewriteRule ^(.+?)/?$ $1.php [L,QSA]
