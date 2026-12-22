@@ -1,0 +1,24 @@
+RewriteEngine On
+RewriteBase /ourgreathome/
+
+# 1. Kung may /index.php sa URL, i-redirect sa clean root (GET lang)
+RewriteCond %{REQUEST_METHOD} =GET
+RewriteCond %{THE_REQUEST} \s/ourgreathome/index\.php[\s?] [NC]
+RewriteRule ^index\.php$ /ourgreathome/ [R=301,L]
+
+# 2. Clean URL for views pages (GET only — para hindi mawala ang POST sa forms)
+RewriteCond %{REQUEST_METHOD} =GET
+RewriteCond %{THE_REQUEST} \s/ourgreathome/(views|backend)/[^\s?]+\.php[\s?] [NC]
+RewriteRule ^(views|backend)/(.+)\.php$ /ourgreathome/$1/$2 [R=302,L]
+
+# 3. Huwag i-rewrite ang existing files/folders (assets, images, uploads)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# 4. Root → public index.php
+RewriteRule ^$ index.php [L,QSA]
+
+# 5. Clean URL mapping: /views/dashboard → views/dashboard.php
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+?)/?$ $1.php [L,QSA]
