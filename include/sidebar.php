@@ -29,7 +29,9 @@ $initials = strtoupper(substr(preg_replace('/\s+/', '', $u['name']) ?: 'OG', 0, 
             <?php
                 $url = preg_replace('/\.php$/', '', trim($m['url'], '/'));
                 $fullPath = $root . '/' . $url;
-                $isActive = str_ends_with($currentUri, $url) || str_ends_with($currentUri, $url . '.php');
+                $isActive = str_ends_with($currentUri, $url)
+                    || str_ends_with($currentUri, $url . '.php')
+                    || ($url === 'views/announcements' && str_ends_with($currentUri, 'views/manage_announcements'));
             ?>
             <a class="side-link <?= $isActive ? 'active' : '' ?>"
                href="<?= htmlspecialchars($fullPath) ?>"

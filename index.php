@@ -35,8 +35,8 @@ foreach ($products as $p) {
     $has = !empty($p['image']) && file_exists(__DIR__ . '/views/uploads/products/' . $p['image']);
     $productData[(int)$p['id']] = [
         'name' => $p['name'], 'category' => $p['category_name'],
-        'description' => $p['description'] ?: $p['short_description'],
-        'specs' => $p['specifications'] ?: 'Contact us for complete specifications.',
+        'description' => $p['description'] ?: ($p['short_description'] ?: 'No description provided.'),
+        'specs' => $p['specifications'] ?: 'No specifications provided.',
         'image' => $has ? $baseUrl . 'views/uploads/products/' . $p['image'] : '',
     ];
 }
@@ -93,10 +93,17 @@ nav a.active{box-shadow:0 2px var(--gold);font-weight:700}
 .pills button.active{background:var(--navy);color:#fff}
 input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:16px;background:#fff}
 #search{max-width:280px}
-.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px;margin-top:28px}
-.media{aspect-ratio:4/3;background:#eeede9;border-radius:6px;display:grid;place-items:center;overflow:hidden;cursor:pointer;margin-bottom:12px}
+.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.product{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 3px 14px rgba(16,27,59,.07);transition:transform .2s,box-shadow .2s}
+.product:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(16,27,59,.12)}
+.product-open{display:flex;flex-direction:column;width:100%;height:100%;border:0;padding:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.media{aspect-ratio:4/3;background:#eeede9;display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:2rem}
 .media img{width:100%;height:100%;object-fit:contain}
-.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.85rem}
+.product-info{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:8px;padding:16px}
+.product-category{color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.product-title{color:var(--navy);font:800 1rem/1.35 Manrope,system-ui,sans-serif}
+.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:.85rem}
+.product-details-link{margin-top:auto;padding-top:6px;color:var(--navy);font-size:.85rem;font-weight:700}
 .link{background:none;border:0;border-bottom:2px solid var(--gold);color:var(--navy);font:700 .85rem 'DM Sans',sans-serif;cursor:pointer;margin-top:8px}
 .group{display:grid;grid-template-columns:1fr 2.4fr;gap:24px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px 36px}
@@ -145,7 +152,7 @@ body{padding-bottom:64px}
 }
 @media(max-width:560px){.four{grid-template-columns:1fr}.brands{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}#search{max-width:none}}
 .media img{transition:transform .3s}.media:hover img{transform:scale(1.03)}
-.btn{transition:filter .2s}.btn:hover{filter:brightness(1.15)}
+.btn{transition:filter .2s}.btn:hover{filter:brightness(1.15)}.btn:disabled,.btn:disabled:hover{cursor:not-allowed;filter:none;opacity:.55}
 .hero .wrap,.box,nav ul.open{animation:in .35s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
@@ -214,13 +221,18 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
     <div class="products">
         <?php foreach ($products as $p): $id = (int)$p['id']; ?>
             <article class="product" data-cat="<?= e($p['category_slug']) ?>" data-name="<?= e(strtolower($p['name'] . ' ' . $p['category_name'])) ?>">
-                <div class="media" aria-hidden="true" onclick="openProductModal(<?= $id ?>)">
-                    <?php if ($productData[$id]['image']): ?><img src="<?= e($productData[$id]['image']) ?>" alt="<?= e($p['name']) ?>" loading="lazy">
-                    <?php else: ?><i class="bi bi-box-seam"></i><?php endif; ?>
-                </div>
-                <h3><?= e($p['name']) ?></h3>
-                <p class="clamp"><?= e($p['short_description']) ?></p>
-                <button class="link" onclick="openProductModal(<?= $id ?>)">View details</button>
+                <button class="product-open" type="button" onclick="openProductModal(<?= $id ?>)" aria-label="View full details for <?= e($p['name']) ?>">
+                    <span class="media" aria-hidden="true">
+                        <?php if ($productData[$id]['image']): ?><img src="<?= e($productData[$id]['image']) ?>" alt="" loading="lazy">
+                        <?php else: ?><i class="bi bi-box-seam"></i><?php endif; ?>
+                    </span>
+                    <span class="product-info">
+                        <span class="product-category"><?= e($p['category_name']) ?></span>
+                        <span class="product-title"><?= e($p['name']) ?></span>
+                        <span class="clamp"><?= e($p['short_description'] ?: ($p['description'] ?? '')) ?></span>
+                        <span class="product-details-link">View full details <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                    </span>
+                </button>
             </article>
         <?php endforeach; ?>
     </div>
@@ -373,10 +385,12 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
         <small id="mCat"></small>
         <h3 id="mTitle"></h3>
         <img id="mImg" alt="">
-        <p id="mDesc"></p>
-        <p class="rule"><strong>Specifications</strong><br><span id="mSpecs"></span></p>
-        <button class="btn gold" id="mAsk">Request Quotation</button>
-        <button class="btn ghost" onclick="closeProductModal()">Close</button>
+        <h4>Description</h4>
+        <p id="mDesc" style="white-space:pre-wrap"></p>
+        <h4>Specifications</h4>
+        <p class="rule" id="mSpecs" style="white-space:pre-wrap"></p>
+        <button class="btn gold" id="mAsk" type="button" disabled title="Quotation inquiries are not available yet">Ask for Quotation / Inquire</button>
+        <button class="btn ghost" id="mClose" type="button" onclick="closeProductModal()">Close</button>
     </div>
 </div>
 
@@ -396,11 +410,10 @@ function openProductModal(id) {
     $('#mSpecs').textContent = p.specs;
     $('#mImg').hidden = !p.image;
     if (p.image) { $('#mImg').src = p.image; $('#mImg').alt = p.name; }
-    $('#mAsk').onclick = () => { closeProductModal(); prefillInquiry('Request a Quotation', p.name); };
     lastFocus = document.activeElement;
     $('#modal').hidden = false;
     document.body.style.overflow = 'hidden';
-    $('#mAsk').focus();
+    $('#mClose').focus();
 }
 function closeProductModal() { if ($('#modal').hidden) return; $('#modal').hidden = true; document.body.style.overflow = ''; lastFocus?.focus({ preventScroll: true }); }
 function prefillInquiry(type, item) {
@@ -415,7 +428,7 @@ $('#modal').onclick = e => { if (e.target.id === 'modal') closeProductModal(); }
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeProductModal(); $('#menu').classList.remove('open'); $('#toggle').setAttribute('aria-expanded', 'false'); }
     if (e.key !== 'Tab' || $('#modal').hidden) return;
-    const f = $$('#modal button'), first = f[0], last = f[f.length - 1];
+    const f = $$('#modal button:not(:disabled)'), first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });

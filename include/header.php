@@ -74,6 +74,7 @@ $root = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/');
             display: flex;
             flex-direction: column;
             min-width: 0;
+            min-height: 100dvh;
             width: 100%;
         }
         .portal-content {

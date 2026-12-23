@@ -31,7 +31,8 @@ $departments = $pdo->query("
 // Announcements
 $announcements = $pdo->query("
     SELECT id, title, excerpt, type, department_name, publish_at
-    FROM announcements WHERE is_active = 1
+    FROM announcements
+    WHERE is_active = 1 AND is_public = 1 AND publish_at <= NOW()
     ORDER BY publish_at DESC, id DESC LIMIT 3
 ")->fetchAll();
 

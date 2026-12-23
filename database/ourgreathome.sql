@@ -33,8 +33,10 @@ CREATE TABLE `announcements` (
   `excerpt` text NOT NULL,
   `type` enum('News','Promotion','Announcement') DEFAULT 'News',
   `department_name` varchar(100) NOT NULL,
+  `image` varchar(255) DEFAULT NULL,
   `publish_at` datetime DEFAULT current_timestamp(),
-  `is_active` tinyint(1) DEFAULT 1
+  `is_active` tinyint(1) DEFAULT 1,
+  `is_public` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -312,7 +314,7 @@ CREATE TABLE `menu_items` (
 
 INSERT INTO `menu_items` (`id`, `menu_name`, `icon`, `url`, `permission_required`, `module`, `section`, `sort_order`, `is_active`) VALUES
 (1, 'Dashboard', 'bi-speedometer2', 'views/dashboard', 'dashboard_view', 'dashboard', 'WORKSPACE', 1, 1),
-(2, 'Announcements', 'bi-megaphone', 'views/announcements', 'announcements_view', 'announcements', 'WORKSPACE', 2, 1),
+(2, 'Announcements', 'bi-megaphone', 'views/announcements', NULL, 'announcements', 'WORKSPACE', 2, 1),
 (3, 'Messages / RFQ', 'bi-chat-dots', 'views/messages', 'messages_view', 'messages', 'WORKSPACE', 3, 1),
 (4, 'Products', 'bi-box-seam', 'views/products', 'products_view', 'products', 'WORKSPACE', 4, 1),
 (5, 'Services', 'bi-tools', 'views/services', 'services_view', 'services', 'WORKSPACE', 5, 1),
