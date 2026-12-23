@@ -1,6 +1,15 @@
 <?php
 require_once __DIR__ . '/backend/index.php';
 
+$quoteSubmitted = $_SERVER['REQUEST_METHOD'] === 'POST'
+    && ($_POST['inquiry_source'] ?? '') === 'product_quote';
+$quoteFormValue = static function (string $key) use ($quoteSubmitted): string {
+    return $quoteSubmitted && is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+};
+$quoteProduct = $quoteSubmitted ? $quoteFormValue('product_or_service') : '';
+$showQuoteResult = $quoteSubmitted && ($formSuccess !== '' || $formError !== '');
+$quoteSubmissionSucceeded = $quoteSubmitted && $formSuccess !== '';
+
 $baseUrl = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/';
 $baseUrl = $baseUrl === '//' ? '/' : $baseUrl;
 
@@ -332,8 +341,8 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
     <p class="lead">Walang presyo online. I-submit ang detalye at bibigyan ka namin ng formal quotation.</p>
     <div class="split">
         <form method="POST" action="#contact">
-            <?php if ($formSuccess): ?><div class="note" role="status"><?= e($formSuccess) ?></div><?php endif; ?>
-            <?php if ($formError): ?><div class="note err" role="alert"><?= e($formError) ?></div><?php endif; ?>
+            <?php if ($formSuccess && !$quoteSubmitted): ?><div class="note" role="status"><?= e($formSuccess) ?></div><?php endif; ?>
+            <?php if ($formError && !$quoteSubmitted): ?><div class="note err" role="alert"><?= e($formError) ?></div><?php endif; ?>
             <input type="hidden" name="send_inquiry" value="1">
             <div class="two">
                 <label class="field">Full Name *<input id="name" name="name" required></label>
@@ -389,8 +398,62 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px}
         <p id="mDesc" style="white-space:pre-wrap"></p>
         <h4>Specifications</h4>
         <p class="rule" id="mSpecs" style="white-space:pre-wrap"></p>
-        <button class="btn gold" id="mAsk" type="button" disabled title="Quotation inquiries are not available yet">Ask for Quotation / Inquire</button>
+        <button class="btn gold" id="mAsk" type="button">Ask for Quotation / Inquire</button>
         <button class="btn ghost" id="mClose" type="button" onclick="closeProductModal()">Close</button>
+    </div>
+</div>
+
+<div class="modal" id="quote-modal" data-product="<?= e($quoteProduct) ?>" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="quote-title">
+        <h3 id="quote-title">Request a Quotation</h3>
+        <p class="lead">Tell us how to reach you and what you need. Our team will follow up with a quotation.</p>
+        <?php if ($showQuoteResult && $formSuccess !== ''): ?>
+            <div class="note" role="status"><?= e($formSuccess) ?></div>
+        <?php elseif ($showQuoteResult && $formError !== ''): ?>
+            <div class="note err" role="alert"><?= e($formError) ?></div>
+        <?php endif; ?>
+
+        <?php if (!$quoteSubmissionSucceeded): ?>
+            <form method="POST" action="">
+                <input type="hidden" name="send_inquiry" value="1">
+                <input type="hidden" name="inquiry_source" value="product_quote">
+                <input type="hidden" name="inquiry_type" value="Request a Quotation">
+                <div class="two">
+                    <label class="field" for="quote-name">Full Name *
+                        <input id="quote-name" name="name" value="<?= e($quoteFormValue('name')) ?>" autocomplete="name" required>
+                    </label>
+                    <label class="field" for="quote-company">Company / Organization
+                        <input id="quote-company" name="company" value="<?= e($quoteFormValue('company')) ?>" autocomplete="organization">
+                    </label>
+                    <label class="field" for="quote-email">Email Address *
+                        <input id="quote-email" type="email" name="email" value="<?= e($quoteFormValue('email')) ?>" autocomplete="email" required>
+                    </label>
+                    <label class="field" for="quote-phone">Phone / Mobile
+                        <input id="quote-phone" type="tel" name="phone" value="<?= e($quoteFormValue('phone')) ?>" autocomplete="tel">
+                    </label>
+                    <label class="field" for="quote-branch">Preferred Branch
+                        <select id="quote-branch" name="branch_id">
+                            <option value="" <?= $quoteFormValue('branch_id') === '' ? 'selected' : '' ?>>Any / Head Office</option>
+                            <?php foreach ($branches as $branch): ?>
+                                <option value="<?= (int)$branch['id'] ?>" <?= $quoteFormValue('branch_id') === (string)$branch['id'] ? 'selected' : '' ?>>
+                                    <?= e($branch['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="field" for="quote-product">Product
+                        <input id="quote-product" name="product_or_service" value="<?= e($quoteProduct) ?>" readonly required>
+                    </label>
+                </div>
+                <label class="field" for="quote-message">Message / Specifications / Quantity *
+                    <textarea id="quote-message" name="message" rows="4" required><?= e($quoteFormValue('message')) ?></textarea>
+                </label>
+                <button class="btn gold" type="submit">Submit Quotation Request</button>
+                <button class="btn ghost" id="quote-cancel" type="button" onclick="closeQuoteModal()">Cancel</button>
+            </form>
+        <?php else: ?>
+            <button class="btn ghost" id="quote-close" type="button" onclick="closeQuoteModal()">Close</button>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -424,11 +487,42 @@ function prefillInquiry(type, item) {
     $('#contact').scrollIntoView();
     $('#name').focus({ preventScroll: true });
 }
+let quoteReturnFocus;
+function openQuoteModal(product) {
+    const productField = $('#quote-product');
+    if (productField) productField.value = product;
+    quoteReturnFocus = document.activeElement;
+    $('#quote-modal').hidden = false;
+    document.body.style.overflow = 'hidden';
+    ($('#quote-name') || $('#quote-close')).focus();
+}
+function closeQuoteModal() {
+    if ($('#quote-modal').hidden) return;
+    $('#quote-modal').hidden = true;
+    document.body.style.overflow = '';
+    quoteReturnFocus?.focus({ preventScroll: true });
+}
+$('#mAsk').onclick = () => {
+    const product = $('#mTitle').textContent.trim();
+    closeProductModal();
+    openQuoteModal(product);
+};
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeProductModal(); };
+$('#quote-modal').onclick = e => { if (e.target.id === 'quote-modal') closeQuoteModal(); };
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeProductModal(); $('#menu').classList.remove('open'); $('#toggle').setAttribute('aria-expanded', 'false'); }
-    if (e.key !== 'Tab' || $('#modal').hidden) return;
-    const f = $$('#modal button:not(:disabled)'), first = f[0], last = f[f.length - 1];
+    if (e.key === 'Escape') {
+        closeQuoteModal();
+        closeProductModal();
+        $('#menu').classList.remove('open');
+        $('#toggle').setAttribute('aria-expanded', 'false');
+    }
+    if (e.key !== 'Tab') return;
+    const activeDialog = !$('#quote-modal').hidden
+        ? $('#quote-modal [role="dialog"]')
+        : !$('#modal').hidden ? $('#modal [role="dialog"]') : null;
+    if (!activeDialog) return;
+    const f = [...activeDialog.querySelectorAll('button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)')];
+    const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
@@ -493,6 +587,9 @@ $('#branchSearch').oninput = e => {
     $$('.branch').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q));
     $('#noBranches').hidden = $$('.branch').some(b => !b.hidden);
 };
+<?php if ($showQuoteResult): ?>
+openQuoteModal($('#quote-modal').dataset.product);
+<?php endif; ?>
 </script>
 </body>
 </html>.
