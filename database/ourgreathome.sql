@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 22, 2026 at 07:59 AM
+-- Generation Time: Dec 23, 2026 at 02:50 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -283,7 +283,10 @@ CREATE TABLE `login_attempts` (
 INSERT INTO `login_attempts` (`id`, `email`, `ip_address`, `success`, `attempted_at`) VALUES
 (1, 'admin@ourgreathomestyle.com', '::1', 0, '2026-12-22 05:32:40'),
 (2, 'admin@ourgreathomestyle.com', '::1', 1, '2026-12-22 05:32:51'),
-(3, 'clarissa.oghsdc@gmail.com', '::1', 1, '2026-12-22 06:53:17');
+(3, 'clarissa.oghsdc@gmail.com', '::1', 1, '2026-12-22 06:53:17'),
+(4, 'admin@ourgreathomestyle.com', '::1', 1, '2026-12-22 07:18:41'),
+(5, 'admin@ourgreathomestyle.com', '::1', 1, '2026-12-23 00:22:54'),
+(6, 'admin@ourgreathomestyle.com', '::1', 1, '2026-12-23 00:53:55');
 
 -- --------------------------------------------------------
 
@@ -745,7 +748,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `department_id`, `branch_id`, `status`, `must_change_password`, `last_login`, `created_at`) VALUES
-(1, 'Super Administrator', 'admin@ourgreathomestyle.com', '$2y$10$SqJ2VZOzJb6dxm/yhL0x9ONrktyERSbRR/EVEa7LNcyqZYC7BeyNG', NULL, NULL, 'Active', 0, '2026-12-22 13:32:51', '2026-12-22 05:20:42'),
+(1, 'Super Administrator', 'admin@ourgreathomestyle.com', '$2y$10$SqJ2VZOzJb6dxm/yhL0x9ONrktyERSbRR/EVEa7LNcyqZYC7BeyNG', NULL, NULL, 'Active', 0, '2026-12-23 08:53:55', '2026-12-22 05:20:42'),
 (2, 'Clarissa Navanes', 'clarissa.oghsdc@gmail.com', '$2y$10$ETniPbRkYqZJ3TeFL2kIZ.yKSulUkKksypAkd0f85fjUYimRxDI62', NULL, NULL, 'Active', 1, '2026-12-22 14:53:17', '2026-12-22 06:16:21'),
 (3, 'Reynalyn Pacatang', 'reynalyn.oghsdc@gmail.com', '$2y$10$.Cj7Odub27sskyj98clGVe8L3ahsX.mYdEuMp.jY3qnz.FeF3wH5i', 7, 9, 'Active', 1, NULL, '2026-12-22 06:28:42');
 
@@ -993,7 +996,7 @@ ALTER TABLE `inquiry_types`
 -- AUTO_INCREMENT for table `login_attempts`
 --
 ALTER TABLE `login_attempts`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `menu_items`
